@@ -15,14 +15,14 @@
   #middle { min-height:0; display:flex; flex-direction:column; gap:10px; }
   #left .row input { flex:1; min-width:0; }
   /* the video: as big as fits on one screen */
-  #stagewrap { flex:1; min-height:160px; display:flex; justify-content:center; align-items:flex-start; }
-  #stage { position:relative; aspect-ratio:16/9; height:100%; max-width:100%; background:#000; border-radius:10px; overflow:hidden; user-select:none; touch-action:none; }
+  #stagewrap { flex:none; position:relative; }
+  #stage { position:absolute; left:50%; top:0; transform:translateX(-50%); width:640px; height:360px; background:#000; overflow:hidden; user-select:none; }
   #player, #player iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
-  #shield { position:absolute; inset:0; cursor:pointer; }
   #empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--dim); text-align:center; padding:20px; font-size:19px; background:var(--sunk); }
-  #paused { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:76px; height:76px; border-radius:50%; background:rgba(1, 40, 70, .7);
-            display:none; align-items:center; justify-content:center; font-size:30px; color:#fff; pointer-events:none; padding-left:6px; }
-  #crop { position:absolute; box-shadow:0 0 0 9999px rgba(1, 20, 35, .62); outline:1px solid rgba(244, 81, 111, .7); cursor:move; }
+  /* the crop: clicks inside and outside it go to the video; only the corners and the grip on top move it */
+  #crop { position:absolute; box-shadow:0 0 0 9999px rgba(1, 20, 35, .55); outline:1px solid rgba(244, 81, 111, .7); pointer-events:none; }
+  #crop .c, #crop .grip { pointer-events:auto; touch-action:none; }
+  #crop .grip { position:absolute; left:50%; top:0; transform:translateX(-50%); padding:2px 10px 0; background:var(--pink); color:#fff; font-size:12px; cursor:move; white-space:nowrap; }
   #crop.off { display:none; }
   #crop .c { position:absolute; width:32px; height:32px; border:5px solid var(--pink); }
   #crop .c::after { content:""; position:absolute; inset:-14px; }
@@ -34,6 +34,12 @@
   #clock { font-variant-numeric:tabular-nums; color:var(--light); }
   .transport .spacer { flex:1; }
   .transport button.small { font-size:13px; padding:5px 10px 3px; }
+  /* where the timeline is in the whole video: so you don't get lost when zoomed in */
+  #overview { position:relative; height:14px; flex:none; background:#00172a; border:1px solid var(--line); cursor:pointer; touch-action:none; }
+  #overview .win { position:absolute; top:0; bottom:0; background:rgba(165, 197, 200, .28); outline:1px solid var(--light); min-width:3px; }
+  #overview .clip { position:absolute; top:3px; bottom:3px; background:var(--pink); min-width:2px; pointer-events:none; }
+  #overview .ohead { position:absolute; top:0; bottom:0; width:2px; background:#fff; pointer-events:none; }
+  #zoomlabel { font-size:13px; color:var(--dim); font-variant-numeric:tabular-nums; }
   /* the timeline: a ruler on top, the clip lane under it, a playhead you can drag */
   #tl { position:relative; height:78px; flex:none; background:#00172a; border:1px solid var(--line); border-radius:8px; overflow:hidden; user-select:none; touch-action:none; }
   #tl .ruler { position:absolute; left:0; right:0; top:0; height:24px; background:#011f38; border-bottom:1px solid var(--line); cursor:pointer; }
@@ -102,61 +108,68 @@
     <div id="stagewrap">
       <div id="stage">
         <div id="player"></div>
-        <div id="shield" title="Click to play or pause"></div>
-        <div id="crop"><div class="c tl" data-c="tl"></div><div class="c tr" data-c="tr"></div><div class="c bl" data-c="bl"></div><div class="c br" data-c="br"></div></div>
-        <div id="paused">&#9654;</div>
+        <div id="crop"><div class="c tl" data-c="tl"></div><div class="c tr" data-c="tr"></div><div class="c bl" data-c="bl"></div><div class="c br" data-c="br"></div><div class="grip" data-c="move">&#10021; move</div></div>
         <div id="empty">Paste a YouTube link on the left to start.</div>
       </div>
     </div>
     <div class="transport">
-      <button id="play" title="Space">&#9654; Play</button>
-      <button id="mute">&#128263; Muted</button>
       <span id="clock">0:00.0 / 0:00</span>
       <span class="spacer"></span>
+      <span id="zoomlabel"></span>
       <button class="small" id="fit">Whole video</button><button class="small" id="reset">Reset crop</button>
     </div>
     <div id="tl" title="Drag the white marker to move through the video, the pink ends to set the clip. Scroll to zoom."></div>
+    <div id="overview" title="The whole video: the light box is the part shown above. Click or drag to move there."></div>
   </section>
   <aside>
     <h2>Pending clips <span class="hint" id="count"></span></h2>
     <div id="pending"></div>
     <div style="margin-top:12px">
-      <input type="text" id="by" placeholder="Your name (optional)" style="width:100%">
-      <button class="primary" id="upload" style="width:100%;margin-top:8px" disabled>Confirm &amp; upload</button>
+      <button class="primary" id="upload" style="width:100%" disabled>Confirm &amp; upload</button>
       <div id="say" class="hint"></div>
     </div>
   </aside>
 </main>
 <script src="common.js"></script>
 <script>
-let player = null, video = null, title = "", duration = 0, ready = false, muted = true;
+let player = null, video = null, title = "", duration = 0, ready = false;
 let box = store("jc-box") || [0, 0, 1, 1];                    // the crop: shares of the picture
 let webcam = store("jc-webcam") !== false;                     // is there a webcam to crop to?
 let pending = store("jc-pending") || [];
 let cutIn = 0, cutOut = 30, v0 = 0, v1 = 60, startAt = 0;    // the clip, and the part of the video the timeline shows
-$("by").value = store("jc-by") || "";
-$("by").oninput = () => store("jc-by", $("by").value);
 const say = (text, cls) => { $("say").textContent = text; $("say").className = cls || "hint"; };
 const now = () => (ready && player.getCurrentTime ? player.getCurrentTime() || 0 : 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const pct = v => Math.round(v * 100) + "%";
 
-// ---- loading a video (YouTube's own buttons hidden; ours are below)
-function load(text) {
+// ---- the video fills the space it has, at 16:9
+function fitStage() {
+  const mid = $("middle"), gap = 10;
+  let rest = 0;                                                  // room the controls and timeline under the video need
+  for (const el of mid.children) if (el.id !== "stagewrap") rest += el.offsetHeight + gap;
+  const W_ = Math.max(200, Math.min(mid.clientWidth, (mid.clientHeight - rest) * 16 / 9));
+  $("stage").style.width = W_ + "px"; $("stage").style.height = W_ * 9 / 16 + "px";
+  $("stagewrap").style.height = W_ * 9 / 16 + "px";
+}
+new ResizeObserver(fitStage).observe($("middle"));
+fitStage();
+
+// ---- loading a video (with YouTube's own controls); links are cleaned down to just the video
+const cleanLink = id => "https://www.youtube.com/watch?v=" + id;
+$("link").addEventListener("paste", () => setTimeout(() => { const id = youtubeId($("link").value); if (id) $("link").value = cleanLink(id); }, 0));
+function load(text, t = 0) {
   const id = youtubeId(text);
   if (!id) return say("That doesn't look like a YouTube link.", "bad");
-  let t = 0;
-  try { const u = new URL(text.startsWith("http") ? text : "https://" + text); t = parseTime(String(u.searchParams.get("t") || "0").replace(/s$/, "")
-        .replace(/(\d+)h(\d+)m(\d+)/, "$1:$2:$3").replace(/(\d+)m(\d+)/, "$1:$2")) || 0; } catch (e) {}
+  $("link").value = cleanLink(id);
   video = id; title = ""; duration = 0; ready = false; startAt = t;
   $("empty").style.display = "none";
   loadYT().then(YT => {
     if (player) { player.loadVideoById({ videoId: id, startSeconds: t }); ready = true; return; }
     player = new YT.Player("player", {
       videoId: id,
-      playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, start: Math.floor(t) },
+      playerVars: { controls: 1, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, start: Math.floor(t) },
       events: {
-        onReady: () => { ready = true; player.mute(); },
+        onReady: () => { ready = true; },
         onStateChange: () => { const d = player.getVideoData && player.getVideoData(); if (d && d.title) title = d.title; },
         onError: () => say("This video can't be played here (its owner turned off embedding).", "bad"),
       },
@@ -169,10 +182,6 @@ $("link").onkeydown = e => { if (e.key === "Enter") $("load").click(); };
 const first = new URLSearchParams(location.search).get("v");
 if (first) { $("link").value = "https://www.youtube.com/watch?v=" + first; load($("link").value); }
 
-function playPause() { if (!ready) return; player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); }
-$("play").onclick = playPause;
-$("mute").onclick = () => { if (!ready) return; muted = !muted; muted ? player.mute() : player.unMute(); $("mute").innerHTML = muted ? "&#128263; Muted" : "&#128266; Sound on"; };
-$("shield").addEventListener("click", playPause);
 
 // ---- the crop
 function drawCrop() {
@@ -189,7 +198,8 @@ let cropDrag = null;
 $("crop").addEventListener("pointerdown", e => {
   e.stopPropagation();
   const r = $("stage").getBoundingClientRect();
-  cropDrag = { c: e.target.dataset.c || "move", x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, box: box.slice() };
+  if (!e.target.dataset.c) return;
+  cropDrag = { c: e.target.dataset.c, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, box: box.slice() };
   $("crop").setPointerCapture(e.pointerId);
 });
 $("crop").addEventListener("pointermove", e => {
@@ -207,7 +217,7 @@ $("crop").addEventListener("pointermove", e => {
   }
   drawCrop();
 });
-$("crop").addEventListener("pointerup", () => { cropDrag = null; store("jc-box", box); });
+$("crop").addEventListener("pointerup", () => { if (cropDrag) store("jc-box", box); cropDrag = null; });
 
 // ---- the current clip box
 function drawInfo() {
@@ -254,9 +264,32 @@ function drawTimeline() {
   }
   const head = document.createElement("div"); head.className = "head"; head.id = "head"; tl.appendChild(head);
   const knob = document.createElement("div"); knob.className = "knob"; knob.id = "knob"; knob.dataset.k = "scrub"; tl.appendChild(knob);
+  drawOverview();
   placeHead(now());
 }
-function placeHead(t) { const x = xOf(t) + "px"; if ($("head")) { $("head").style.left = x; $("knob").style.left = x; } }
+function placeHead(t) {
+  const x = xOf(t) + "px"; if ($("head")) { $("head").style.left = x; $("knob").style.left = x; }
+  if ($("ohead") && duration) $("ohead").style.left = (t / duration * 100) + "%";
+}
+// the whole video in one thin strip, with the part the timeline shows in a light box
+function drawOverview() {
+  const o = $("overview"); o.innerHTML = "";
+  if (!duration) { $("zoomlabel").textContent = ""; return; }
+  const p = t => (t / duration * 100) + "%";
+  const win = document.createElement("div"); win.className = "win"; win.style.left = p(v0); win.style.width = `calc(${p(v1)} - ${p(v0)})`;
+  const clip = document.createElement("div"); clip.className = "clip"; clip.style.left = p(cutIn); clip.style.width = `calc(${p(cutOut)} - ${p(cutIn)})`;
+  const oh = document.createElement("div"); oh.className = "ohead"; oh.id = "ohead";
+  o.append(win, clip, oh);
+  const zoom = duration / (v1 - v0);
+  $("zoomlabel").textContent = zoom < 1.05 ? "Showing the whole video"
+    : `Zoomed in ×${zoom < 10 ? zoom.toFixed(1) : Math.round(zoom)} · showing ${fmtTime(v0).replace(/\.\d$/, "")}–${fmtTime(v1).replace(/\.\d$/, "")} of ${fmtTime(duration).replace(/\.\d$/, "")}`;
+}
+let ovDrag = false;
+const ovMove = e => { const r = $("overview").getBoundingClientRect(), c = clamp((e.clientX - r.left) / r.width, 0, 1) * duration, sp = v1 - v0;
+                      setView(c - sp / 2, c + sp / 2); };
+$("overview").addEventListener("pointerdown", e => { if (!duration) return; ovDrag = true; $("overview").setPointerCapture(e.pointerId); ovMove(e); });
+$("overview").addEventListener("pointermove", e => { if (ovDrag) ovMove(e); });
+$("overview").addEventListener("pointerup", () => { ovDrag = false; });
 function setCut(a, b, seekTo, final) {
   cutIn = clamp(Math.min(a, b - 1), 0, Math.max(0, duration - 1));
   cutOut = clamp(Math.max(b, cutIn + 1), cutIn + 1, duration || cutIn + 1);
@@ -311,9 +344,6 @@ setInterval(() => {
   const t = scrubT != null ? scrubT : now();
   placeHead(t);
   $("clock").textContent = `${fmtTime(t)} / ${fmtTime(duration).replace(/\.0$/, "")}`;
-  const playing = player.getPlayerState && player.getPlayerState() === 1;
-  $("play").innerHTML = playing ? "&#10074;&#10074; Pause" : "&#9654; Play";
-  $("paused").style.display = playing || !duration ? "none" : "flex";
 }, 100);
 
 // ---- saving clips
@@ -321,21 +351,18 @@ $("save").onclick = () => {
   if (!video || !duration) return say("Load a video first.", "bad");
   if (pending.length >= 40) return say("40 clips is the most at once; upload these first.", "bad");
   const whole = !webcam || (box[0] < 0.01 && box[1] < 0.01 && box[2] > 0.99 && box[3] > 0.99);
-  pending.push({ video, title: title || (player.getVideoData ? player.getVideoData().title : "") || video,
-                 start: Math.round(cutIn * 10) / 10, end: Math.round(cutOut * 10) / 10, box: whole ? null : box.map(v => Math.round(v * 10000) / 10000) });
-  const len = cutOut - cutIn;
-  setCut(cutOut, Math.min(duration, cutOut + len), cutOut, true);              // next clip starts where this one ended
+  const clip = { video, title: title || (player.getVideoData ? player.getVideoData().title : "") || video,
+                 start: Math.round(cutIn * 10) / 10, end: Math.round(cutOut * 10) / 10, box: whole ? null : box.map(v => Math.round(v * 10000) / 10000) };
+  if (pending.some(c => c.video === clip.video && c.start === clip.start && c.end === clip.end && JSON.stringify(c.box) === JSON.stringify(clip.box)))
+    return say("That clip is already saved. Move the pink ends to make another.", "bad");
+  pending.push(clip);
   savePending(); say(`Saved (${pending.length} waiting).`, "ok");
 };
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;
   const t = now();
-  if (e.key === " ") { e.preventDefault(); playPause(); }
-  else if (e.key === "i" || e.key === "I") setCut(t, Math.max(cutOut, t + 1));
+  if (e.key === "i" || e.key === "I") setCut(t, Math.max(cutOut, t + 1));
   else if (e.key === "o" || e.key === "O") setCut(Math.min(cutIn, t - 1), t);
-  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-    e.preventDefault(); if (ready) player.seekTo(clamp(t + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 1), 0, duration), true);
-  }
   else if (e.key === "Enter") $("save").click();
 });
 
@@ -359,7 +386,7 @@ function drawPending() {
       const open = () => { setCut(c.start, c.end, c.start, true); zoomToCut();
                            webcam = !!c.box; if (c.box) box = c.box.slice(); drawCrop(); };
       pending.splice(i, 1); savePending();
-      if (video !== c.video) { $("link").value = "https://www.youtube.com/watch?v=" + c.video + "&t=" + Math.floor(c.start); load($("link").value);
+      if (video !== c.video) { load(c.video, c.start);
                                const wait = setInterval(() => { if (duration) { clearInterval(wait); open(); } }, 200); }
       else open();
     };
@@ -371,7 +398,7 @@ function drawPending() {
 $("upload").onclick = () => {
   if (!pending.length) return;
   $("upload").disabled = true; say("Uploading…");
-  fetch("/api/clips", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clips: pending, by: $("by").value }) })
+  fetch("/api/clips", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clips: pending }) })
     .then(r => r.json()).then(d => {
       if (d.error) { say(d.error, "bad"); $("upload").disabled = false; return; }
       pending = []; savePending(); say(`Thanks! ${d.saved} clip${d.saved > 1 ? "s" : ""} sent for review.`, "ok");
