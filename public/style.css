@@ -25,6 +25,7 @@ button:disabled { opacity:.45; cursor:default; }
 button.primary { color:var(--deep); font-weight:700; border:0; background:linear-gradient(90deg, var(--light), rgba(255,255,255,.85), var(--light)); background-size:300%; }
 button.primary:hover:not(:disabled) { background:var(--light); }
 button.pink { color:#fff; background:var(--pink); border-color:var(--pink); font-weight:700; }
+button.pink:hover:not(:disabled) { background:#f66d86; border-color:#f66d86; }
 button.on { outline:2px solid var(--bright); }
 input[type=text], input[type=password], select { font:inherit; font-size:16px; color:var(--text); background:var(--sunk); border:1px solid var(--line); border-radius:6px; padding:9px 11px 7px; }
 input:focus { outline:2px solid var(--bright); outline-offset:0; }
