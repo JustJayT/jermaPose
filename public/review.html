@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review · Jerma Cam Clips</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  main { padding:18px 22px; }
+  .tabs { display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap; align-items:center; }
+  .tabs button.on { background:var(--light); color:var(--deep); border-color:var(--light); font-weight:700; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .card .t { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .votes { display:flex; gap:6px; align-items:center; }
+  .card .votes button { flex:1; font-size:15px; }
+  .card .votes button.yes:hover:not(:disabled), .card .votes button.yes.mine { background:rgba(78,200,189,.25); border-color:var(--yes); }
+  .card .votes button.no:hover:not(:disabled), .card .votes button.no.mine { background:rgba(244,81,111,.25); border-color:var(--no); }
+  .card .admin { display:none; gap:6px; }
+  body.admin .card .admin { display:flex; }
+  .card .admin button { flex:1; font-size:12px; padding:5px 8px; }
+  #adminbar { display:flex; gap:8px; align-items:center; }
+  body.admin #login { display:none; }
+  #adminonly { display:none; gap:8px; align-items:center; }
+  body.admin #adminonly { display:flex; }
+</style>
+</head><body>
+<header>
+  <h1 class="gold">Jerma Cam Clips</h1>
+  <nav><a href="/">Make clips</a><a class="on" href="/review.html">Review</a></nav>
+  <div class="spacer"></div>
+  <div id="adminbar">
+    <span id="login" class="row"><input type="password" id="key" placeholder="Reviewer password" style="width:170px"><button id="signin">Sign in</button></span>
+    <span id="adminonly"><span class="hint">Signed in as reviewer</span><button id="export">Download approved as labels.json</button><button id="signout">Sign out</button></span>
+  </div>
+</header>
+<main>
+  <div class="tabs">
+    <button data-s="pending" class="on">Pending</button><button data-s="approved">Approved</button><button data-s="rejected">Rejected</button>
+    <span class="hint" style="margin-left:8px">Hover over a clip to play it. Is it Jerma, on camera? Vote <b>&#10003;</b> or <b>&#10005;</b>.</span>
+  </div>
+  <div id="say" class="hint"></div>
+  <div id="grid"></div>
+</main>
+<script src="common.js"></script>
+<script>
+let status = "pending", adminKey = store("jc-admin") || "";
+const voted = store("jc-voted") || {};
+const say = t => { $("say").textContent = t || ""; };
+
+function setAdmin(on) { document.body.classList.toggle("admin", on); }
+function checkKey(k) {
+  return fetch("/api/review", { headers: { "x-admin-key": k } }).then(r => r.json()).then(d => !!d.ok).catch(() => false);
+}
+if (adminKey) checkKey(adminKey).then(ok => { setAdmin(ok); if (!ok) { adminKey = ""; store("jc-admin", ""); } });
+$("signin").onclick = () => checkKey($("key").value).then(ok => {
+  if (!ok) return say("That reviewer password isn't right.");
+  adminKey = $("key").value; store("jc-admin", adminKey); setAdmin(true); say("");
+});
+$("key").onkeydown = e => { if (e.key === "Enter") $("signin").click(); };
+$("signout").onclick = () => { adminKey = ""; store("jc-admin", ""); setAdmin(false); };
+$("export").onclick = () => fetch("/api/export", { headers: { "x-admin-key": adminKey } }).then(r => r.json()).then(d => {
+  if (d.error) return say(d.error);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: "application/json" }));
+  a.download = "approved-clips.json"; a.click();
+  say(`${d.clips} approved clips from ${d.videos.length} videos.`);
+});
+
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  status = b.dataset.s; refresh();
+});
+
+function card(c) {
+  const el = document.createElement("div"); el.className = "card";
+  const tile = clipTile(c, 230); tile.style.width = "100%"; el.appendChild(tile);
+  // the tile was sized for 230 px; let it fill the card instead
+  requestAnimationFrame(() => { const w = tile.getBoundingClientRect().width; if (w && Math.abs(w - 230) > 2) el.replaceChild(clipTile(c, Math.floor(w)), tile); });
+  const t = document.createElement("div"); t.className = "t"; t.textContent = c.title || c.video; t.title = c.title || "";
+  const info = document.createElement("div"); info.className = "hint";
+  info.textContent = `${fmtTime(c.start)} – ${fmtTime(c.end)} · ${c.box ? "webcam crop" : "whole picture"}` + (c.by ? ` · by ${c.by}` : "");
+  const link = document.createElement("a"); link.href = `https://www.youtube.com/watch?v=${c.video}&t=${Math.floor(c.start)}s`;
+  link.target = "_blank"; link.rel = "noopener"; link.textContent = "open on YouTube"; info.append(" · ", link);
+  const votes = document.createElement("div"); votes.className = "votes";
+  const yes = document.createElement("button"); yes.className = "yes"; yes.innerHTML = `&#10003; <span>${c.yes}</span>`; yes.title = "It's Jerma";
+  const no = document.createElement("button"); no.className = "no"; no.innerHTML = `&#10005; <span>${c.no}</span>`; no.title = "Not Jerma";
+  const mark = () => { const v = voted[c.id]; yes.classList.toggle("mine", v === "y"); no.classList.toggle("mine", v === "n"); yes.disabled = no.disabled = !!v; };
+  const vote = isYes => fetch("/api/vote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id, yes: isYes }) })
+    .then(r => r.json()).then(d => {
+      voted[c.id] = isYes ? "y" : "n"; store("jc-voted", voted);
+      if (d.ok) (isYes ? yes : no).querySelector("span").textContent = d.count;
+      mark();
+    });
+  yes.onclick = () => vote(true); no.onclick = () => vote(false); mark();
+  votes.append(yes, no);
+  const admin = document.createElement("div"); admin.className = "admin";
+  for (const [label, dec] of [["Approve", "approved"], ["Reject", "rejected"], ["Back to pending", "pending"]]) {
+    if (dec === status) continue;
+    const b = document.createElement("button"); b.textContent = label;
+    b.onclick = () => fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": adminKey },
+                                            body: JSON.stringify({ id: c.id, decision: dec }) })
+      .then(r => r.json()).then(d => { if (d.error) return say(d.error); el.remove(); refreshCounts(); });
+    admin.appendChild(b);
+  }
+  el.append(t, info, votes, admin);
+  return el;
+}
+
+function refreshCounts(counts) {
+  const go = c => document.querySelectorAll(".tabs button").forEach(b => b.textContent = b.dataset.s[0].toUpperCase() + b.dataset.s.slice(1) + ` (${c[b.dataset.s] || 0})`);
+  if (counts) go(counts); else fetch("/api/clips?status=" + status).then(r => r.json()).then(d => go(d.counts || {}));
+}
+function refresh() {
+  say("Loading…");
+  fetch("/api/clips?status=" + status).then(r => r.json()).then(d => {
+    if (d.error) return say(d.error);
+    say(d.memory ? "Note: no database is connected yet, so clips are only kept until the site restarts." : "");
+    refreshCounts(d.counts);
+    const g = $("grid"); g.innerHTML = "";
+    if (!d.clips.length) { g.innerHTML = `<div class="empty">No ${status} clips.</div>`; return; }
+    d.clips.forEach(c => g.appendChild(card(c)));
+  }).catch(() => say("Couldn't reach the site."));
+}
+refresh();
+</script>
+</body></html>

@@ -1,0 +1,40 @@
+/* Colours and type from jerma.io (JermaSites/jerma-homepage) */
+:root {
+  --deep: #012846; --pink: #F4516F; --light: #A5C5C8; --bright: #4EC8BD;
+  --bg: var(--deep); --panel: #02335a; --sunk: #011d33; --line: rgba(165, 197, 200, .22);
+  --text: #f2f6f6; --dim: rgba(165, 197, 200, .85);
+  --yes: var(--bright); --no: var(--pink);
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+html, body { margin:0; background:var(--bg); color:var(--text); font:17px/1.4 "Josefin Sans", system-ui, sans-serif; }
+::selection { background:rgba(165, 197, 200, .3); }
+a { color:var(--bright); }
+header { display:flex; align-items:center; gap:18px; padding:14px 22px; border-bottom:1px solid var(--line); background:rgba(1, 29, 51, .85); backdrop-filter:blur(6px); position:sticky; top:0; z-index:5; }
+header h1 { font-size:22px; margin:0; font-weight:700; }
+.gold { background:linear-gradient(90deg, rgba(186,148,62,1) 0%, rgba(236,172,32,1) 25%, rgba(249,244,180,1) 50%, rgba(236,172,32,1) 75%, rgba(186,148,62,1) 100%);
+        background-size:200%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; animation:shine 3s linear infinite; }
+@keyframes shine { to { background-position:-200% 0; } }
+header nav { display:flex; gap:4px; }
+header nav a { color:var(--light); text-decoration:none; padding:7px 12px; border-radius:6px; }
+header nav a.on { color:var(--deep); background:var(--light); font-weight:600; }
+header .spacer { flex:1; }
+button { font:inherit; font-size:15px; color:var(--text); background:rgba(165, 197, 200, .12); border:1px solid var(--line); border-radius:6px; padding:8px 13px 6px; cursor:pointer; }
+button:hover:not(:disabled) { background:rgba(165, 197, 200, .22); }
+button:disabled { opacity:.45; cursor:default; }
+button.primary { color:var(--deep); font-weight:700; border:0; background:linear-gradient(90deg, var(--light), rgba(255,255,255,.85), var(--light)); background-size:300%; }
+button.primary:hover:not(:disabled) { background:var(--light); }
+button.pink { color:#fff; background:var(--pink); border-color:var(--pink); font-weight:700; }
+button.on { outline:2px solid var(--bright); }
+input[type=text], input[type=password], select { font:inherit; font-size:16px; color:var(--text); background:var(--sunk); border:1px solid var(--line); border-radius:6px; padding:9px 11px 7px; }
+input:focus { outline:2px solid var(--bright); outline-offset:0; }
+.hint { color:var(--dim); font-size:15px; }
+.row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.tile { position:relative; overflow:hidden; background:#000; border-radius:8px; }
+.tile .full { position:absolute; }
+.tile img.full { object-fit:cover; }
+.tile .full iframe, .tile .full > div { width:100%; height:100%; pointer-events:none; border:0; }
+.tile .badge { position:absolute; left:6px; bottom:6px; background:rgba(1, 29, 51, .8); color:#fff; font-size:13px; padding:3px 7px 1px; border-radius:4px; pointer-events:none; }
+.tile .err { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:8px; color:#fff; background:rgba(1, 29, 51, .85); font-size:13px; }
+.empty { color:var(--dim); padding:30px 0; text-align:center; }
+@media (max-width: 860px) { header { flex-wrap:wrap; } }
