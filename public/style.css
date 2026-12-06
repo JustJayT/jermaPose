@@ -39,3 +39,6 @@ input:focus { outline:2px solid var(--bright); outline-offset:0; }
 .tile .err { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:8px; color:#fff; background:rgba(1, 29, 51, .85); font-size:13px; }
 .empty { color:var(--dim); padding:30px 0; text-align:center; }
 @media (max-width: 860px) { header { flex-wrap:wrap; } }
+
+/* boxy: no rounded corners anywhere */
+*, *::before, *::after { border-radius:0 !important; }

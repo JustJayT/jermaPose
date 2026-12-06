@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jerma Cam Clips</title>
+<title>The Digital Andy Initiative</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -10,8 +10,10 @@
   body { display:flex; flex-direction:column; overflow:hidden; }
   header h1 { color:var(--pink); }
   #intro { margin:0; padding:10px 22px 0; color:var(--light); font-size:16px; }
-  main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0, 1fr) 320px; gap:18px; padding:12px 22px 16px; }
-  #left { min-height:0; display:flex; flex-direction:column; gap:10px; }
+  main { flex:1; min-height:0; display:grid; grid-template-columns:290px minmax(0, 1fr) 300px; gap:18px; padding:12px 22px 16px; }
+  #left { min-height:0; display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+  #middle { min-height:0; display:flex; flex-direction:column; gap:10px; }
+  #left .row input { flex:1; min-width:0; }
   /* the video: as big as fits on one screen */
   #stagewrap { flex:1; min-height:160px; display:flex; justify-content:center; align-items:flex-start; }
   #stage { position:relative; aspect-ratio:16/9; height:100%; max-width:100%; background:#000; border-radius:10px; overflow:hidden; user-select:none; touch-action:none; }
@@ -50,16 +52,15 @@
   #tl .knob { position:absolute; top:2px; width:16px; height:20px; margin-left:-8px; background:#fff; cursor:grab;
               clip-path:polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
   /* the two boxes under the timeline */
-  .boxes { flex:none; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
-  .box h3 { margin:0 0 6px; font-size:16px; color:var(--light); letter-spacing:.02em; }
+  .box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  .box h3 { margin:0; font-size:17px; color:var(--light); letter-spacing:.02em; }
   #clipinfo { font-variant-numeric:tabular-nums; font-size:15px; line-height:1.55; }
   #clipinfo b { color:var(--pink); font-weight:600; }
-  .boxrow { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
-  #save { font-size:17px; padding:10px 18px 8px; white-space:nowrap; }
+  #save { font-size:17px; padding:10px 18px 8px; width:100%; }
   .check { display:flex; gap:8px; align-items:center; cursor:pointer; font-size:15px; }
   .check input { width:18px; height:18px; accent-color:var(--pink); }
-  #croptext { margin:6px 0 0; font-size:14px; color:var(--dim); }
+  #wall { flex:1; min-height:80px; overflow-y:auto; gap:0; font-size:15px; color:var(--light); line-height:1.5; }
+  #wall p { margin:0 0 10px; } #wall p:last-child { margin-bottom:0; }
   aside { min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; }
   aside h2 { font-size:18px; margin:0 0 10px; }
   #pending { overflow-y:auto; display:flex; flex-direction:column; gap:10px; min-height:40px; flex:1; }
@@ -69,11 +70,11 @@
   .pc button { padding:4px 9px 2px; font-size:13px; }
   #say { min-height:22px; margin-top:8px; }
   .ok { color:var(--bright); } .bad { color:var(--pink); }
-  @media (max-width: 900px) { body { overflow:auto; display:block; } main { grid-template-columns:1fr; } #stage { height:auto; width:100%; } .boxes { grid-template-columns:1fr; } }
+  @media (max-width: 1100px) { body { overflow:auto; display:block; } main { grid-template-columns:1fr; } #stage { height:auto; width:100%; } }
 </style>
 </head><body>
 <header>
-  <h1>Jerma Cam Clips</h1>
+  <h1>The Digital Andy Initiative</h1>
   <nav><a class="on" href="/">Make clips</a><a href="/review.html">Review</a></nav>
 </header>
 <!-- ✏️ YOUR DESCRIPTION: change the text between <p id="intro"> and </p> -->
@@ -81,16 +82,30 @@
 <main>
   <section id="left">
     <div class="row">
-      <input type="text" id="link" placeholder="Paste a YouTube link (a stream, VOD or any video)" style="flex:1;min-width:240px">
+      <input type="text" id="link" placeholder="Paste a YouTube link">
       <button class="primary" id="load">Load</button>
     </div>
+    <div class="box">
+      <h3>Current clip</h3>
+      <div id="clipinfo"></div>
+      <label class="check"><input type="checkbox" id="webcam" checked> Webcam?</label>
+      <button class="pink" id="save" title="Enter">Save as clip</button>
+    </div>
+    <!-- ✏️ YOUR WALL OF TEXT: write anything between <div class="box" id="wall"> and its </div>.
+         Each <p>...</p> is a paragraph; <b>...</b> makes words bold. -->
+    <div class="box" id="wall">
+      <p>Your text here.</p>
+      <p>Another paragraph.</p>
+    </div>
+  </section>
+  <section id="middle">
     <div id="stagewrap">
       <div id="stage">
         <div id="player"></div>
         <div id="shield" title="Click to play or pause"></div>
         <div id="crop"><div class="c tl" data-c="tl"></div><div class="c tr" data-c="tr"></div><div class="c bl" data-c="bl"></div><div class="c br" data-c="br"></div></div>
         <div id="paused">&#9654;</div>
-        <div id="empty">Paste a YouTube link above to start.</div>
+        <div id="empty">Paste a YouTube link on the left to start.</div>
       </div>
     </div>
     <div class="transport">
@@ -98,28 +113,9 @@
       <button id="mute">&#128263; Muted</button>
       <span id="clock">0:00.0 / 0:00</span>
       <span class="spacer"></span>
-      <button class="small" id="fit">Whole video</button><button class="small" id="zoomclip">Zoom to the clip</button>
+      <button class="small" id="fit">Whole video</button><button class="small" id="reset">Reset crop</button>
     </div>
     <div id="tl" title="Drag the white marker to move through the video, the pink ends to set the clip. Scroll to zoom."></div>
-    <div class="boxes">
-      <div class="box">
-        <h3>Current clip</h3>
-        <div class="boxrow">
-          <div id="clipinfo"></div>
-          <button class="pink" id="save" title="Enter">Save as clip</button>
-        </div>
-      </div>
-      <div class="box">
-        <h3>Crop</h3>
-        <div class="boxrow">
-          <label class="check"><input type="checkbox" id="webcam" checked> There's a webcam: crop to it</label>
-          <button id="reset">Reset</button>
-        </div>
-        <div class="hint" style="margin-top:4px">Resize the corners to fit the webcam.</div>
-        <!-- ✏️ YOUR CROP TEXT: change the text between <p id="croptext"> and </p> -->
-        <p id="croptext">Your text here.</p>
-      </div>
-    </div>
   </section>
   <aside>
     <h2>Pending clips <span class="hint" id="count"></span></h2>
@@ -215,7 +211,7 @@ $("crop").addEventListener("pointerup", () => { cropDrag = null; store("jc-box",
 
 // ---- the current clip box
 function drawInfo() {
-  const cam = webcam ? `Webcam from <b>${pct(box[0])}, ${pct(box[1])}</b> to <b>${pct(box[2])}, ${pct(box[3])}</b>` : "No webcam (whole picture)";
+  const cam = webcam ? `Webcam from <b>${pct(box[0])}, ${pct(box[1])}</b> to <b>${pct(box[2])}, ${pct(box[3])}</b>` : "No webcam: whole picture";
   $("clipinfo").innerHTML = `Starts at <b>${fmtTime(cutIn)}</b> · ends at <b>${fmtTime(cutOut)}</b><br>Total length <b>${fmtTime(cutOut - cutIn)}</b><br>${cam}`;
 }
 
@@ -230,7 +226,7 @@ function setView(a, b) {
 }
 function fitAll() { setView(0, duration || 60); }
 function zoomToCut() { const pad = Math.max(5, (cutOut - cutIn) * 0.6); setView(cutIn - pad, cutOut + pad); }
-$("fit").onclick = fitAll; $("zoomclip").onclick = zoomToCut;
+$("fit").onclick = fitAll;
 function niceStep(span) {
   for (const s of [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200]) if (span / s <= 10) return s;
   return 14400;
