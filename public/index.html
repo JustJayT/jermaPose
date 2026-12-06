@@ -85,7 +85,7 @@
   <nav><a class="on" href="/">Make clips</a><a href="/review.html">Review</a></nav>
 </header>
 <!-- ✏️ YOUR DESCRIPTION: change the text between <p id="intro"> and </p> -->
-<p id="intro">Your description here.</p>
+<p id="intro">Welcome to the Digital Andy Initiative! We're creating a public database of our beloved Jerma. Just paste a YouTube link to any VOD, compilation, or edit to get started.</p>
 <main>
   <section id="left">
     <div class="row">
@@ -101,8 +101,9 @@
     <!-- ✏️ YOUR WALL OF TEXT: write anything between <div class="box" id="wall"> and its </div>.
          Each <p>...</p> is a paragraph; <b>...</b> makes words bold. -->
     <div class="box" id="wall">
-      <p>Your text here.</p>
-      <p>Another paragraph.</p>
+      <p>Hello everyone! I'm a student who is currently researching in the area of machine learning and computer vision. This project aims to create a public database of Jerma's poses, as an extension of his work so to speak.</p>
+      <p>If you would like to help out, you can label segments of his streams where he's in clear view and the only person on screen. You can also crop to his webcam or wherever he is.</p>
+      <p>If others have submitted clips, you can also help filter out random or poorly cropped ones by voting on the <a href="/review.html">Review</a> page.</p>
     </div>
     <!-- ✏️ YOUR GIF: put a file called corner.gif in the public folder (next to index.html), or change src="corner.gif"
          to another file name or a full https:// link. If the file isn't there, nothing shows. -->
@@ -377,7 +378,7 @@ function drawPending() {
   $("count").textContent = pending.length ? `(${pending.length})` : "";
   $("upload").disabled = !pending.length;
   $("upload").textContent = pending.length ? `Confirm & upload ${pending.length} clip${pending.length > 1 ? "s" : ""}` : "Confirm & upload";
-  if (!pending.length) { list.innerHTML = '<div class="empty">Clips you save show up here.<br>Hover one to watch it.</div>'; return; }
+  if (!pending.length) { return; }
   pending.forEach((c, i) => {
     const row = document.createElement("div"); row.className = "pc";
     row.appendChild(clipTile(c, 118));
