@@ -67,6 +67,7 @@
   .check input { width:18px; height:18px; accent-color:var(--pink); }
   #wall { flex:1; min-height:80px; overflow-y:auto; gap:0; font-size:15px; color:var(--light); line-height:1.5; }
   #wall p { margin:0 0 10px; } #wall p:last-child { margin-bottom:0; }
+  #cornergif { flex:none; display:block; max-width:100%; max-height:28vh; object-fit:contain; align-self:flex-start; border:1px solid var(--line); }
   aside { min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; }
   aside h2 { font-size:18px; margin:0 0 10px; }
   #pending { overflow-y:auto; display:flex; flex-direction:column; gap:10px; min-height:40px; flex:1; }
@@ -103,6 +104,9 @@
       <p>Your text here.</p>
       <p>Another paragraph.</p>
     </div>
+    <!-- ✏️ YOUR GIF: put a file called corner.gif in the public folder (next to index.html), or change src="corner.gif"
+         to another file name or a full https:// link. If the file isn't there, nothing shows. -->
+    <img id="cornergif" src="corner.gif" alt="" onerror="this.remove()">
   </section>
   <section id="middle">
     <div id="stagewrap">
