@@ -9,7 +9,6 @@
   html, body { height:100%; }
   body { display:flex; flex-direction:column; overflow:hidden; }
   header h1 { color:var(--pink); }
-  #intro { margin:0; padding:10px 22px 0; color:var(--light); font-size:16px; }
   main { flex:1; min-height:0; display:grid; grid-template-columns:290px minmax(0, 1fr) 300px; gap:18px; padding:12px 22px 16px; }
   #left { min-height:0; display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
   #middle { min-height:0; display:flex; flex-direction:column; gap:10px; }
@@ -67,7 +66,7 @@
   .check input { width:18px; height:18px; accent-color:var(--pink); }
   #wall { flex:1; min-height:80px; overflow-y:auto; gap:0; font-size:15px; color:var(--light); line-height:1.5; }
   #wall p { margin:0 0 10px; } #wall p:last-child { margin-bottom:0; }
-  #cornergif { flex:none; display:block; max-width:100%; max-height:28vh; object-fit:contain; align-self:flex-start; border:1px solid var(--line); }
+  #cornergif { flex:none; display:block; max-width:100%; max-height:28vh; object-fit:contain; margin:auto; border:1px solid var(--line); }
   aside { min-height:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; }
   aside h2 { font-size:18px; margin:0 0 10px; }
   #pending { overflow-y:auto; display:flex; flex-direction:column; gap:10px; min-height:40px; flex:1; }
@@ -84,8 +83,6 @@
   <h1>The Digital Andy Initiative</h1>
   <nav><a class="on" href="/">Make clips</a><a href="/review.html">Review</a></nav>
 </header>
-<!-- ✏️ YOUR DESCRIPTION: change the text between <p id="intro"> and </p> -->
-<p id="intro">Welcome to the Digital Andy Initiative! We're creating a public database of our beloved Jerma. Just paste a YouTube link to any VOD, compilation, or edit to get started.</p>
 <main>
   <section id="left">
     <div class="row">
@@ -95,7 +92,7 @@
     <div class="box">
       <h3>Current clip</h3>
       <div id="clipinfo"></div>
-      <label class="check"><input type="checkbox" id="webcam" checked> Webcam?</label>
+      <label class="check"><input type="checkbox" id="webcam"> Webcam?</label>
       <button class="pink" id="save" title="Enter">Save as clip</button>
     </div>
     <!-- ✏️ YOUR WALL OF TEXT: write anything between <div class="box" id="wall"> and its </div>.
@@ -104,17 +101,18 @@
       <p>Hello everyone! I'm a student who is currently researching in the area of machine learning and computer vision. This project aims to create a public database of Jerma's poses, as an extension of his work so to speak.</p>
       <p>If you would like to help out, you can label segments of his streams where he's in clear view and the only person on screen. You can also crop to his webcam or wherever he is.</p>
       <p>If others have submitted clips, you can also help filter out random or poorly cropped ones by voting on the <a href="/review.html">Review</a> page.</p>
+      <!-- ✏️ YOUR GIF: put a file called corner.gif in the public folder (next to index.html), or change src="corner.gif"
+           to another file name or a full https:// link. If the file isn't there, nothing shows. It sits centred in the
+           space left under the text. -->
+      <img id="cornergif" src="corner.gif" alt="" onerror="this.remove()">
     </div>
-    <!-- ✏️ YOUR GIF: put a file called corner.gif in the public folder (next to index.html), or change src="corner.gif"
-         to another file name or a full https:// link. If the file isn't there, nothing shows. -->
-    <img id="cornergif" src="corner.gif" alt="" onerror="this.remove()">
   </section>
   <section id="middle">
     <div id="stagewrap">
       <div id="stage">
         <div id="player"></div>
         <div id="crop"><div class="c tl" data-c="tl"></div><div class="c tr" data-c="tr"></div><div class="c bl" data-c="bl"></div><div class="c br" data-c="br"></div><div class="grip" data-c="move">&#10021; move</div></div>
-        <div id="empty">Paste a YouTube link on the left to start.</div>
+        <div id="empty">Paste a link first!</div>
       </div>
     </div>
     <div class="transport">
@@ -130,7 +128,7 @@
     <h2>Pending clips <span class="hint" id="count"></span></h2>
     <div id="pending"></div>
     <div style="margin-top:12px">
-      <button class="primary" id="upload" style="width:100%" disabled>Confirm &amp; upload</button>
+      <button class="primary" id="upload" style="width:100%" disabled>Upload all</button>
       <div id="say" class="hint"></div>
     </div>
   </aside>
@@ -139,13 +137,12 @@
 <script>
 let player = null, video = null, title = "", duration = 0, ready = false;
 let box = store("jc-box") || [0, 0, 1, 1];                    // the crop: shares of the picture
-let webcam = store("jc-webcam") !== false;                     // is there a webcam to crop to?
+let webcam = false;                                            // is there a webcam to crop to? (off each time the page opens)
 let pending = store("jc-pending") || [];
 let cutIn = 0, cutOut = 30, v0 = 0, v1 = 60, startAt = 0;    // the clip, and the part of the video the timeline shows
 const say = (text, cls) => { $("say").textContent = text; $("say").className = cls || "hint"; };
 const now = () => (ready && player.getCurrentTime ? player.getCurrentTime() || 0 : 0);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const pct = v => Math.round(v * 100) + "%";
 
 // ---- the video fills the space it has, at 16:9
 function fitStage() {
@@ -197,7 +194,7 @@ function drawCrop() {
   $("webcam").checked = webcam;
   drawInfo();
 }
-$("webcam").onchange = () => { webcam = $("webcam").checked; store("jc-webcam", webcam); drawCrop(); };
+$("webcam").onchange = () => { webcam = $("webcam").checked; drawCrop(); };
 $("reset").onclick = () => { box = [0, 0, 1, 1]; store("jc-box", box); drawCrop(); };
 let cropDrag = null;
 $("crop").addEventListener("pointerdown", e => {
@@ -226,8 +223,8 @@ $("crop").addEventListener("pointerup", () => { if (cropDrag) store("jc-box", bo
 
 // ---- the current clip box
 function drawInfo() {
-  const cam = webcam ? `Webcam from <b>${pct(box[0])}, ${pct(box[1])}</b> to <b>${pct(box[2])}, ${pct(box[3])}</b>` : "No webcam: whole picture";
-  $("clipinfo").innerHTML = `Starts at <b>${fmtTime(cutIn)}</b> · ends at <b>${fmtTime(cutOut)}</b><br>Total length <b>${fmtTime(cutOut - cutIn)}</b><br>${cam}`;
+  const short = t => fmtTime(Math.round(t)).replace(/\.0$/, "");          // whole seconds: 0:00 to 0:30
+  $("clipinfo").innerHTML = `<b>${short(cutIn)}</b> to <b>${short(cutOut)}</b>`;
 }
 
 // ---- the timeline
@@ -377,7 +374,7 @@ function drawPending() {
   const list = $("pending"); list.innerHTML = "";
   $("count").textContent = pending.length ? `(${pending.length})` : "";
   $("upload").disabled = !pending.length;
-  $("upload").textContent = pending.length ? `Confirm & upload ${pending.length} clip${pending.length > 1 ? "s" : ""}` : "Confirm & upload";
+  $("upload").textContent = "Upload all";
   if (!pending.length) { return; }
   pending.forEach((c, i) => {
     const row = document.createElement("div"); row.className = "pc";

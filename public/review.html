@@ -19,7 +19,8 @@
   .card .admin { display:none; gap:6px; }
   body.admin .card .admin { display:flex; }
   .card .admin button { flex:1; font-size:12px; padding:5px 8px; }
-  #adminbar { display:flex; gap:8px; align-items:center; }
+  #adminbar { display:none; gap:8px; align-items:center; }
+  body.reviewer #adminbar { display:flex; }               /* only at /admin (or review.html?admin), or once signed in */
   body.admin #login { display:none; }
   #adminonly { display:none; gap:8px; align-items:center; }
   body.admin #adminonly { display:flex; }
@@ -30,7 +31,7 @@
   <nav><a href="/">Make clips</a><a class="on" href="/review.html">Review</a></nav>
   <div class="spacer"></div>
   <div id="adminbar">
-    <span id="login" class="row"><input type="password" id="key" placeholder="Reviewer password" style="width:170px"><button id="signin">Sign in</button></span>
+    <span id="login" class="row"><input type="password" id="key" placeholder="Password" style="width:170px"><button id="signin">Sign in</button></span>
     <span id="adminonly"><span class="hint">Signed in as reviewer</span><button id="export">Download approved as labels.json</button><button id="signout">Sign out</button></span>
   </div>
 </header>
@@ -46,6 +47,9 @@
 <script src="common.js"></script>
 <script>
 let status = "pending", adminKey = store("jc-admin") || "";
+const atAdmin = /^\/admin\/?$/.test(location.pathname) || /[?#&]admin\b/.test(location.search + location.hash);
+const showBar = () => document.body.classList.toggle("reviewer", atAdmin || !!adminKey);
+showBar();
 const voted = store("jc-voted") || {};
 const say = t => { $("say").textContent = t || ""; };
 
@@ -53,13 +57,13 @@ function setAdmin(on) { document.body.classList.toggle("admin", on); }
 function checkKey(k) {
   return fetch("/api/review", { headers: { "x-admin-key": k } }).then(r => r.json()).then(d => !!d.ok).catch(() => false);
 }
-if (adminKey) checkKey(adminKey).then(ok => { setAdmin(ok); if (!ok) { adminKey = ""; store("jc-admin", ""); } });
+if (adminKey) checkKey(adminKey).then(ok => { setAdmin(ok); if (!ok) { adminKey = ""; store("jc-admin", ""); showBar(); } });
 $("signin").onclick = () => checkKey($("key").value).then(ok => {
-  if (!ok) return say("That reviewer password isn't right.");
+  if (!ok) return say("That password isn't right.");
   adminKey = $("key").value; store("jc-admin", adminKey); setAdmin(true); say("");
 });
 $("key").onkeydown = e => { if (e.key === "Enter") $("signin").click(); };
-$("signout").onclick = () => { adminKey = ""; store("jc-admin", ""); setAdmin(false); };
+$("signout").onclick = () => { adminKey = ""; store("jc-admin", ""); setAdmin(false); showBar(); };
 $("export").onclick = () => fetch("/api/export", { headers: { "x-admin-key": adminKey } }).then(r => r.json()).then(d => {
   if (d.error) return say(d.error);
   const a = document.createElement("a");
